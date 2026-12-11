@@ -1,5 +1,5 @@
 
-import { Injectable } from '@nestjs/common';
+import { Injectable,NotFoundException } from '@nestjs/common';
 import { CreateItemDto, ItemType } from './dto/create-item.dto.js';
 
 export interface Item {
@@ -32,8 +32,13 @@ export class ItemsService {
     return this.items;
   }
 
-  findById(id: number): Item | undefined {
-    return this.items.find((item) => item.id === id);
+  findById(id: number): Item  {
+    const item= this.items.find((item) => item.id === id);
+
+    if(!item){
+        throw new NotFoundException('Item not found');
+    }
+    return item
   }
 
   create(createItemDto: CreateItemDto): Item {
