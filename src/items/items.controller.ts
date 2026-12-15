@@ -1,15 +1,23 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+} from '@nestjs/common';
 
-import { Controller, Get, Post, Body, Param } from '@nestjs/common';
 import { ItemsService } from './items.service.js';
 import { CreateItemDto } from './dto/create-item.dto.js';
+import { FindItemsQueryDto } from './dto/find-items-query.dto.js';
 
 @Controller('items')
 export class ItemsController {
   constructor(private readonly itemsService: ItemsService) {}
 
   @Get()
-  findAll() {
-    return this.itemsService.findAll();
+  findAll(@Query() query: FindItemsQueryDto) {
+    return this.itemsService.findAll(query);
   }
 
   @Get('mine')
@@ -17,11 +25,9 @@ export class ItemsController {
     return [];
   }
 
-
   @Get(':id')
-  findOne(@Param('id') id:string){
-    return this.itemsService.findById(Number(id))
-
+  findOne(@Param('id') id: string) {
+    return this.itemsService.findById(Number(id));
   }
 
   @Post()
