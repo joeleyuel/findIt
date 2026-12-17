@@ -5,13 +5,26 @@ import {
   Body,
   Param,
   Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 
 import { ItemsService } from './items.service.js';
 import { CreateItemDto } from './dto/create-item.dto.js';
 import { FindItemsQueryDto } from './dto/find-items-query.dto.js';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { UserRole } from '../auth/user.model.js';
+
+interface AuthenticatedRequest {
+  user: {
+    userId: number;
+    email: string;
+    role: UserRole;
+  };
+}
 
 @Controller('items')
+@UseGuards(JwtAuthGuard)
 export class ItemsController {
   constructor(private readonly itemsService: ItemsService) {}
 
@@ -21,8 +34,8 @@ export class ItemsController {
   }
 
   @Get('mine')
-  findMyItems() {
-    return [];
+  findMyItems(@Req() request: AuthenticatedRequest) {
+    return this.itemsService.findMyItems(request.user.userId);
   }
 
   @Get(':id')
@@ -31,7 +44,13 @@ export class ItemsController {
   }
 
   @Post()
-  create(@Body() createItemDto: CreateItemDto) {
-    return this.itemsService.create(createItemDto);
+  create(
+    @Body() createItemDto: CreateItemDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.itemsService.create(
+      createItemDto,
+      request.user.userId,
+    );
   }
 }

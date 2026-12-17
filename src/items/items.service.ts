@@ -1,13 +1,25 @@
 
-import { Injectable,NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+
 import { CreateItemDto, ItemType } from './dto/create-item.dto.js';
 import { FindItemsQueryDto } from './dto/find-items-query.dto.js';
+
+export enum ItemStatus {
+  AVAILABLE = 'available',
+  CLAIMED = 'claimed',
+}
 
 export interface Item {
   id: number;
   name: string;
   description: string;
   type: ItemType;
+  ownerId: number | null;
+  status: ItemStatus;
 }
 
 @Injectable()
@@ -18,83 +30,96 @@ export class ItemsService {
       name: 'Black Wallet',
       description: 'A black leather wallet',
       type: ItemType.LOST,
+      ownerId: null,
+      status: ItemStatus.AVAILABLE,
     },
     {
       id: 2,
       name: 'Samsung Phone',
       description: 'A Samsung phone found near the library',
       type: ItemType.FOUND,
+      ownerId: null,
+      status: ItemStatus.AVAILABLE,
     },
   ];
 
   private nextId = 3;
 
+  findAll(query: FindItemsQueryDto) {
+    const filteredItems = this.items.filter((item) => {
+      const matchesType = !query.type || item.type === query.type;
 
-findAll(query: FindItemsQueryDto) {
-  //  Filter by item type and keyword
-  const filteredItems = this.items.filter((item) => {
-    const matchesType = !query.type || item.type === query.type;
+      const matchesKeyword =
+        !query.keyword ||
+        item.name.toLowerCase().includes(query.keyword.toLowerCase()) ||
+        item.description.toLowerCase().includes(query.keyword.toLowerCase());
 
-    const matchesKeyword =
-      !query.keyword ||
-      item.name.toLowerCase().includes(query.keyword.toLowerCase()) ||
-      item.description.toLowerCase().includes(query.keyword.toLowerCase());
+      return matchesType && matchesKeyword;
+    });
 
-    return matchesType && matchesKeyword;
-  });
+    const sortBy = query.sortBy ?? 'id';
+    const order = query.order ?? 'asc';
 
-  //  Set default sorting options
-  const sortBy = query.sortBy ?? 'id';
-  const order = query.order ?? 'asc';
+    const sortedItems = [...filteredItems].sort((a, b) => {
+      const comparison =
+        sortBy === 'name' ? a.name.localeCompare(b.name) : a.id - b.id;
 
-  //  Sort the filtered results
-  const sortedItems = [...filteredItems].sort((a, b) => {
-    const comparison =
-      sortBy === 'name'
-        ? a.name.localeCompare(b.name)
-        : a.id - b.id;
+      return order === 'asc' ? comparison : -comparison;
+    });
 
-    return order === 'asc' ? comparison : -comparison;
-  });
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+    const startIndex = (page - 1) * limit;
 
-  //  Set pagination defaults
-  const page = query.page ?? 1;
-  const limit = query.limit ?? 10;
+    const data = sortedItems.slice(startIndex, startIndex + limit);
 
-  //  Calculate which items belong to this page
-  const startIndex = (page - 1) * limit;
-  const data = sortedItems.slice(startIndex, startIndex + limit);
-
-  //  Return results and pagination information
-  return {
-    data,
-    meta: {
-      total: filteredItems.length,
-      page,
-      limit,
-      totalPages: Math.ceil(filteredItems.length / limit),
-    },
-  };
-}
-
-
-  findById(id: number): Item  {
-    const item= this.items.find((item) => item.id === id);
-
-    if(!item){
-        throw new NotFoundException('Item not found');
-    }
-    return item
+    return {
+      data,
+      meta: {
+        total: filteredItems.length,
+        page,
+        limit,
+        totalPages: Math.ceil(filteredItems.length / limit),
+      },
+    };
   }
 
-  create(createItemDto: CreateItemDto): Item {
+  findMyItems(userId: number): Item[] {
+    return this.items.filter((item) => item.ownerId === userId);
+  }
+
+  findById(id: number): Item {
+    const item = this.items.find((item) => item.id === id);
+
+    if (!item) {
+      throw new NotFoundException('Item not found');
+    }
+
+    return item;
+  }
+
+  create(createItemDto: CreateItemDto, ownerId: number): Item {
     const newItem: Item = {
       id: this.nextId++,
       ...createItemDto,
+      ownerId,
+      status: ItemStatus.AVAILABLE,
     };
 
     this.items.push(newItem);
 
     return newItem;
+  }
+
+  markAsClaimed(itemId: number): Item {
+    const item = this.findById(itemId);
+
+    if (item.status === ItemStatus.CLAIMED) {
+      throw new ConflictException('This item has already been claimed');
+    }
+
+    item.status = ItemStatus.CLAIMED;
+
+    return item;
   }
 }
