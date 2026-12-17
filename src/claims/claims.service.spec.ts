@@ -1,12 +1,24 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
 import { ClaimsService } from './claims.service.js';
+import { ItemsService } from '../items/items.service.js';
+import { NotificationsGateway } from '../notifications/notifications.gateway.js';
 
 describe('ClaimsService', () => {
   let service: ClaimsService;
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [ClaimsService],
+    const module = await Test.createTestingModule({
+      providers: [
+        ClaimsService,
+        {
+          provide: ItemsService,
+          useValue: {},
+        },
+        {
+          provide: NotificationsGateway,
+          useValue: {},
+        },
+      ],
     }).compile();
 
     service = module.get<ClaimsService>(ClaimsService);

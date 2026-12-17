@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 
 import { CreateItemDto, ItemType } from './dto/create-item.dto.js';
@@ -20,6 +21,7 @@ export interface Item {
   type: ItemType;
   ownerId: number | null;
   status: ItemStatus;
+  imageUrl?: string;
 }
 
 @Injectable()
@@ -101,7 +103,9 @@ export class ItemsService {
   create(createItemDto: CreateItemDto, ownerId: number): Item {
     const newItem: Item = {
       id: this.nextId++,
-      ...createItemDto,
+      name: createItemDto.name,
+      description: createItemDto.description,
+      type: createItemDto.type,
       ownerId,
       status: ItemStatus.AVAILABLE,
     };
@@ -109,6 +113,25 @@ export class ItemsService {
     this.items.push(newItem);
 
     return newItem;
+  }
+
+  assertCanUploadImage(itemId: number, userId: number): void {
+    const item = this.findById(itemId);
+
+    if (item.ownerId !== userId) {
+      throw new ForbiddenException(
+        'Only the user who reported this item can upload its image',
+      );
+    }
+  }
+
+  addImage(itemId: number, userId: number, imageUrl: string): Item {
+    this.assertCanUploadImage(itemId, userId);
+
+    const item = this.findById(itemId);
+    item.imageUrl = imageUrl;
+
+    return item;
   }
 
   markAsClaimed(itemId: number): Item {

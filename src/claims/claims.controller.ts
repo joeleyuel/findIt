@@ -11,6 +11,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+} from '@nestjs/swagger';
+
 import { ClaimsService } from './claims.service.js';
 import { CreateClaimDto } from './dto/create-claim.dto.js';
 import { DecideClaimDto } from './dto/decide-claim.dto.js';
@@ -27,12 +33,15 @@ interface AuthenticatedRequest {
   };
 }
 
+@ApiTags('Claims')
+@ApiBearerAuth('JWT-auth')
 @Controller()
 @UseGuards(JwtAuthGuard)
 export class ClaimsController {
   constructor(private readonly claimsService: ClaimsService) {}
 
   @Post('items/:itemId/claims')
+  @ApiOperation({ summary: 'Submit a claim for a found item' })
   submitClaim(
     @Param('itemId', ParseIntPipe) itemId: number,
     @Body() createClaimDto: CreateClaimDto,
@@ -48,11 +57,13 @@ export class ClaimsController {
   @Get('items/:itemId/claims')
   @Roles(UserRole.ADMIN)
   @UseGuards(RolesGuard)
+  @ApiOperation({ summary: 'Get claims for an item (admin only)' })
   findClaims(@Param('itemId', ParseIntPipe) itemId: number) {
     return this.claimsService.findByItem(itemId);
   }
 
   @Get('claims/mine')
+  @ApiOperation({ summary: 'Get claims submitted by the logged-in user' })
   findMyClaims(@Req() request: AuthenticatedRequest) {
     return this.claimsService.findMine(request.user.userId);
   }
@@ -60,6 +71,7 @@ export class ClaimsController {
   @Get('claims')
   @Roles(UserRole.ADMIN)
   @UseGuards(RolesGuard)
+  @ApiOperation({ summary: 'Get all claims (admin only)' })
   findAll() {
     return this.claimsService.findAll();
   }
@@ -67,6 +79,7 @@ export class ClaimsController {
   @Patch('claims/:claimId/decision')
   @Roles(UserRole.ADMIN)
   @UseGuards(RolesGuard)
+  @ApiOperation({ summary: 'Approve or reject a claim (admin only)' })
   decideClaim(
     @Param('claimId', ParseIntPipe) claimId: number,
     @Body() decideClaimDto: DecideClaimDto,

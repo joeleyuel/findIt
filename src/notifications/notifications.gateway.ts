@@ -53,11 +53,11 @@ export class NotificationsGateway {
       client.data.userId = payload.sub;
       client.data.role = payload.role;
 
-      client.join(`user-${payload.sub}`);
+      void client.join(`user-${payload.sub}`);
 
       if (payload.role === UserRole.ADMIN) {
-        client.join('admins');
-      }
+        void client.join('admins');
+        }
     } catch {
       client.disconnect();
     }

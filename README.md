@@ -1,132 +1,364 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# FindIt – Lost and Found Item Reporting and Claim Management System
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+FindIt is a NestJS-based REST API that helps students report lost and found items, submit ownership claims, and receive notifications about claim updates.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+The system includes JWT authentication, role-based access control, secure image uploads, real-time notifications, and AI-powered item category suggestions.
 
-## Description
+## 1. Project Objectives
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+FindIt aims to:
 
-## Project setup
+- Allow students to report lost and found items.
+- Help students search and filter reported items.
+- Allow students to submit claims for found items.
+- Allow administrators to review, approve, or reject claims.
+- Notify users about claim-related activities.
+- Provide AI-assisted item category suggestions.
+- Protect API endpoints using authentication, authorization, and input validation.
 
-```bash
-$ npm install
+## 2. Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| NestJS | Backend framework |
+| TypeScript | Programming language |
+| Node.js | Runtime environment |
+| JWT | Authentication |
+| Passport.js | Authentication strategy |
+| bcrypt | Password hashing |
+| class-validator | Input validation |
+| Helmet | HTTP security headers |
+| NestJS Throttler | Rate limiting |
+| Socket.IO | Real-time notifications |
+| Sharp | Image processing |
+| file-type | Image content verification |
+| OpenAI API | AI category suggestions |
+| Swagger | API documentation |
+| Git and GitHub | Version control |
+
+## 3. Project Architecture
+
+The application is organized into five main feature modules.
+
+### AuthModule
+- Student registration.
+- User login.
+- JWT access token generation.
+- Password hashing using bcrypt.
+- Administrator account initialization.
+
+### ItemsModule
+- Create lost and found item reports.
+- Retrieve item details.
+- Search and filter items.
+- Sort and paginate results.
+- Retrieve items reported by the logged-in user.
+- Upload and process item images.
+
+### ClaimsModule
+- Submit claims for found items.
+- Prevent duplicate pending claims.
+- Prevent users from claiming their own items.
+- Allow administrators to approve or reject claims.
+- Update item status after claim approval.
+
+### NotificationsModule
+- WebSocket notifications using Socket.IO.
+- Notify administrators when new claims are submitted.
+- Notify students when their claims are decided.
+- Authenticate WebSocket connections using JWT.
+
+### AiModule
+- Suggest item categories based on descriptions.
+- Integrate with the OpenAI API.
+- Use timeout handling and fallback category suggestions when the AI provider is unavailable.
+- AI suggestions do not make claim approval or rejection decisions.
+
+## 4. Authentication and Authorization
+
+FindIt uses JWT-based authentication.
+
+- Passwords are hashed using bcrypt.
+- Access tokens expire after 15 minutes.
+- Protected endpoints require a Bearer token.
+- Public registration creates student accounts.
+- Administrator accounts are initialized using environment variables.
+- Role-based authorization restricts administrative operations.
+
+### User roles
+
+| Role | Permissions |
+|---|---|
+| Student | Report items, view items, submit claims, view own claims |
+| Admin | Review all claims, approve claims, reject claims |
+
+## 5. API Endpoints
+
+All REST API endpoints use the `/api` prefix.
+
+### Authentication
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| POST | `/api/auth/register` | Register a student | Public |
+| POST | `/api/auth/login` | Login and receive JWT | Public |
+
+### Items
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/api/items` | List, filter, sort, and paginate items | Authenticated |
+| GET | `/api/items/mine` | Get the logged-in user's items | Authenticated |
+| GET | `/api/items/:id` | Get item details | Authenticated |
+| POST | `/api/items` | Create an item report | Authenticated |
+| POST | `/api/items/:id/image` | Upload an item image | Item owner |
+
+Supported item filters include:
+- `type`: lost or found
+- `keyword`: search item information
+- `page`: page number
+- `limit`: results per page
+- `sortBy`: name or id
+- `order`: asc or desc
+
+Example:
+
+`GET /api/items?type=found&page=1&limit=10&sortBy=name&order=asc`
+
+### Claims
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| POST | `/api/items/:itemId/claims` | Submit a claim | Authenticated |
+| GET | `/api/items/:itemId/claims` | Get claims for an item | Admin |
+| GET | `/api/claims/mine` | Get the user's claims | Authenticated |
+| GET | `/api/claims` | Get all claims | Admin |
+| PATCH | `/api/claims/:claimId/decision` | Approve or reject a claim | Admin |
+
+### AI
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| POST | `/api/ai/suggest-category` | Suggest an item category | Authenticated |
+
+Example request:
+
+```json
+{
+  "description": "A black Samsung smartphone found near the library"
+}
 ```
 
-## Compile and run the project
+### Image Upload
 
-```bash
-# development
-$ npm run start
+The image upload endpoint accepts JPEG, PNG, and WebP files.
 
-# watch mode
-$ npm run start:dev
+- Maximum upload size: 5 MB.
+- Verifies actual file contents using magic bytes.
+- Processes images using Sharp.
+- Resizes images to a maximum of 1200 × 1200 pixels without enlargement.
+- Converts processed images to WebP.
+- Uses randomly generated filenames.
+- Allows only the item owner to upload an image.
 
-# production mode
-$ npm run start:prod
+Uploaded images are served from the `/uploads/` path.
+
+## 6. Real-Time Notifications
+
+FindIt uses Socket.IO for real-time communication.
+
+WebSocket connections require a valid JWT access token.
+
+Example client connection:
+
+```javascript
+import { io } from 'socket.io-client';
+
+const socket = io('http://localhost:3000', {
+  auth: {
+    token: 'YOUR_ACCESS_TOKEN',
+  },
+});
 ```
 
-## Run tests
+Notification events:
+
+| Event | Recipient | Description |
+|---|---|---|
+| `admin-notification` | Administrators | New claim submitted |
+| `notification` | Student | Claim decision update |
+
+## 7. Security Features
+
+FindIt implements several security measures:
+
+| Security feature | Implementation |
+|---|---|
+| Authentication | JWT and Passport |
+| Password protection | bcrypt hashing |
+| Authorization | Student and admin roles |
+| Token expiration | 15-minute access tokens |
+| Input validation | DTOs and ValidationPipe |
+| Unknown input rejection | whitelist and forbidNonWhitelisted |
+| HTTP security headers | Helmet |
+| Rate limiting | 60 requests per minute |
+| CORS | Configured frontend origin allowlist |
+| Image validation | Magic-byte file verification |
+| Image size restriction | 5 MB limit |
+| Image ownership | Only the reporting user can upload |
+| Exception handling | Global exception filter |
+| Request tracking | Unique request IDs |
+| Logging | NestJS Logger and logging interceptor |
+| AI reliability | Request timeout and fallback |
+
+## 8. Installation and Setup
+
+### Prerequisites
+
+- Node.js
+- npm
+- Git
+- OpenAI API key (optional; AI fallback works without a configured key)
+
+### Clone the repository
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+git clone https://github.com/joeleyuel/findIt.git
+cd findit
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Install dependencies
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm install
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### Configure environment variables
 
-## Observability
+Create a `.env` file in the project root.
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+```env
+PORT=3000
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+JWT_SECRET=replace_with_a_long_random_secret
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+ADMIN_NAME=FindIt Administrator
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace_with_a_strong_password
 
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+FRONTEND_URL=http://localhost:3000
+
+AI_API_KEY=
+AI_MODEL=gpt-4.1-mini
+```
+
+Use a strong, unique JWT secret and administrator password. Never commit your actual `.env` file or expose your API keys.
+
+### Start the development server
 
 ```bash
-$ npx @nestjs/observe link
+npm run start:dev
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+The API will run at:
 
-Or do it by hand:
+`http://localhost:3000`
+
+### Build the project
 
 ```bash
-$ npm install @nestjs/observe
+npm run build
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+### Run tests
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+```bash
+npm test
+```
 
-## Resources
+## 9. API Documentation
 
-Check out a few resources that may come in handy when working with NestJS:
+FindIt uses Swagger for interactive API documentation.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+After starting the application, open:
 
-## Support
+`http://localhost:3000/docs`
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Swagger allows developers to:
+- Explore available endpoints.
+- View endpoint descriptions.
+- Submit API requests.
+- Provide JWT Bearer authentication.
+- Test protected endpoints.
 
-## Stay in touch
+## 10. Error Handling
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+The application uses a global exception filter to provide consistent error responses.
 
-## License
+Example:
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```json
+{
+  "success": false,
+  "statusCode": 404,
+  "timestamp": "2026-12-17T10:00:00.000Z",
+  "path": "/api/items/999",
+  "message": "Item not found"
+}
+```
+
+Request validation errors are handled through NestJS ValidationPipe.
+
+## 11. Data Storage
+
+The current implementation uses in-memory arrays and data structures.
+
+This keeps the project simple and allows the core functionality to be demonstrated without requiring a database.
+
+**Important:** In-memory data is temporary. Student accounts, item reports, and claims are reset when the server restarts. The administrator account is recreated from the configured environment variables.
+
+Uploaded image files are stored in the local `uploads/` directory and are separate from the in-memory application data.
+
+## 12. Project Structure
+
+```text
+findit/
+├── src/
+│   ├── auth/
+│   ├── items/
+│   ├── claims/
+│   ├── notifications/
+│   ├── ai/
+│   ├── common/
+│   │   ├── filters/
+│   │   ├── interceptors/
+│   │   └── middleware/
+│   ├── app.module.ts
+│   └── main.ts
+├── uploads/
+├── .env
+├── .env.example
+├── .gitignore
+├── package.json
+├── package-lock.json
+└── README.md
+```
+
+## 13. Future Improvements
+
+Possible future improvements include:
+
+- Persistent database storage using PostgreSQL.
+- Frontend integration.
+- Email notifications.
+- Advanced item matching.
+- Automated deployment.
+- Additional integration and end-to-end tests.
+
+## 14. Author
+
+**FindIt – Lost and Found Item Reporting and Claim Management System**
+
+Developed as a backend software engineering project using NestJS and TypeScript.
+
+GitHub Repository: https://github.com/joeleyuel/findIt
